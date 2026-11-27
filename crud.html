@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Mahasiswa</title>
+<style>
+:root{
+  --bg:#f3f5f7;--card:#ffffff;--text:#16212b;--muted:#5f6c78;--line:#dde3e8;
+  --accent:#0f766e;--accent-h:#0c5f58;--on-accent:#ffffff;--danger:#c0392b;--row:#f7f9fa;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#14191e;--card:#1d242b;--text:#e8edf1;--muted:#93a0ac;--line:#2d3740;
+    --accent:#3fc1b3;--accent-h:#5ad3c6;--on-accent:#0b1f1d;--danger:#ff7b6b;--row:#222b33;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:32px 16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:20px}
+h1{margin:0;font-size:26px;letter-spacing:-.02em}
+.sub{margin:2px 0 0;color:var(--muted)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+input,select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tools input{width:220px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 14px}
+button:hover{border-color:var(--accent)}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.primary:hover{background:var(--accent-h);border-color:var(--accent-h)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:620px}
+th,td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted);font-size:13px;background:var(--row)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--row)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.act{display:flex;gap:6px;justify-content:flex-end}
+.act button{padding:5px 10px;font-size:13px}
+.del{color:var(--danger)}
+.del:hover{border-color:var(--danger)}
+.empty{padding:40px 16px;text-align:center;color:var(--muted)}
+.foot{margin-top:10px;color:var(--muted);font-size:13px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--text);padding:0;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+form{padding:22px;display:grid;gap:14px}
+h2{margin:0;font-size:19px}
+label{display:grid;gap:5px;font-size:13px;color:var(--muted)}
+.err{color:var(--danger);font-size:13px;min-height:18px;margin:0}
+.btns{display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Data Mahasiswa</h1>
+      <p class="sub">Tambah, lihat, ubah, dan hapus data mahasiswa.</p>
+    </div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Cari nama, NPM, atau jurusan" aria-label="Cari data">
+      <button class="primary" id="add">Tambah data</button>
+    </div>
+  </header>
+
+  <div class="card">
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>NPM</th><th>Nama</th><th>Jurusan</th><th class="num">IPK</th><th></th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" hidden>Belum ada data. Klik "Tambah data" untuk mulai.</div>
+  </div>
+  <p class="foot" id="count"></p>
+</div>
+
+<dialog id="dlg">
+  <form id="form" method="dialog" novalidate>
+    <h2 id="dlgTitle">Tambah data</h2>
+    <label>NPM<input id="npm" inputmode="numeric" maxlength="12" required></label>
+    <label>Nama lengkap<input id="nama" required></label>
+    <label>Jurusan
+      <select id="jur" required>
+        <option>Sistem Informasi</option>
+        <option>Teknik Informatika</option>
+        <option>Teknik Elektro</option>
+        <option>Manajemen</option>
+        <option>Akuntansi</option>
+      </select>
+    </label>
+    <label>IPK<input id="ipk" type="number" step="0.01" min="0" max="4" required></label>
+    <p class="err" id="err"></p>
+    <div class="btns">
+      <button type="button" id="cancel">Batal</button>
+      <button class="primary" type="submit">Simpan perubahan</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const KEY = "crud_mahasiswa";
+const $ = id => document.getElementById(id);
+const seed = [
+  {id:1, npm:"50423001", nama:"Andi Pratama", jur:"Sistem Informasi", ipk:3.45},
+  {id:2, npm:"50423002", nama:"Siti Rahma", jur:"Teknik Informatika", ipk:3.78},
+  {id:3, npm:"50423003", nama:"Budi Santoso", jur:"Manajemen", ipk:3.12}
+];
+
+let data = load();
+let editId = null;
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return seed.slice();
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){}
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+// READ
+function render(){
+  const q = $("q").value.trim().toLowerCase();
+  const list = data.filter(m => (m.npm + m.nama + m.jur).toLowerCase().includes(q));
+  $("rows").innerHTML = list.map(m => `
+    <tr>
+      <td>${esc(m.npm)}</td>
+      <td>${esc(m.nama)}</td>
+      <td>${esc(m.jur)}</td>
+      <td class="num">${Number(m.ipk).toFixed(2)}</td>
+      <td><div class="act">
+        <button data-edit="${m.id}">Ubah</button>
+        <button class="del" data-del="${m.id}">Hapus</button>
+      </div></td>
+    </tr>`).join("");
+  $("empty").hidden = list.length > 0;
+  $("empty").textContent = data.length ? "Tidak ada data yang cocok dengan pencarian." : 'Belum ada data. Klik "Tambah data" untuk mulai.';
+  $("count").textContent = `Menampilkan ${list.length} dari ${data.length} data`;
+}
+
+// CREATE / UPDATE (form)
+function openForm(m){
+  editId = m ? m.id : null;
+  $("dlgTitle").textContent = m ? "Ubah data" : "Tambah data";
+  $("npm").value = m ? m.npm : "";
+  $("nama").value = m ? m.nama : "";
+  $("jur").value = m ? m.jur : $("jur").options[0].value;
+  $("ipk").value = m ? m.ipk : "";
+  $("err").textContent = "";
+  $("dlg").showModal();
+  $("npm").focus();
+}
+
+$("add").onclick = () => openForm(null);
+$("cancel").onclick = () => $("dlg").close();
+$("q").oninput = render;
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const npm = $("npm").value.trim();
+  const nama = $("nama").value.trim();
+  const jur = $("jur").value;
+  const ipk = parseFloat($("ipk").value);
+
+  if(!/^\d{6,12}$/.test(npm)) return $("err").textContent = "NPM harus berupa angka 6 sampai 12 digit.";
+  if(nama.length < 3) return $("err").textContent = "Nama minimal 3 karakter.";
+  if(isNaN(ipk) || ipk < 0 || ipk > 4) return $("err").textContent = "IPK harus di antara 0 dan 4.";
+  if(data.some(m => m.npm === npm && m.id !== editId)) return $("err").textContent = "NPM ini sudah terdaftar.";
+
+  if(editId){
+    data = data.map(m => m.id === editId ? {...m, npm, nama, jur, ipk} : m);
+  }else{
+    const id = data.reduce((max, m) => Math.max(max, m.id), 0) + 1;
+    data.push({id, npm, nama, jur, ipk});
+  }
+  save(); render(); $("dlg").close();
+});
+
+// UPDATE (buka form) & DELETE
+$("rows").addEventListener("click", e => {
+  const ed = e.target.dataset.edit, dl = e.target.dataset.del;
+  if(ed) openForm(data.find(m => m.id === +ed));
+  if(dl){
+    const m = data.find(m => m.id === +dl);
+    if(confirm(`Hapus data ${m.nama}? Data yang dihapus tidak bisa dikembalikan.`)){
+      data = data.filter(x => x.id !== m.id);
+      save(); render();
+    }
+  }
+});
+
+render();
+</script>
+</body>
+</html>
